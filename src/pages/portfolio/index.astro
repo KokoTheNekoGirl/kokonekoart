@@ -1,5 +1,5 @@
 ---
-import { PortfolioList } from '@components';
+import { Traits, PortfolioList } from '@components';
 import Layout from '@layouts/Layout.astro';
 import { getPortfolio } from '@utils/portfolio';
 import { breadcrumbs } from '@utils/schema';
@@ -13,5 +13,6 @@ const pieces = await getPortfolio();
 	jsonLd={breadcrumbs(Astro.site, [{ name: 'Portfolio', path: '/portfolio' }])}
 >
 	<h1 class="animate__animated animate__fadeInUp">My Portfolio</h1>
+	<Traits />
 	<PortfolioList pieces={pieces} />
 </Layout>

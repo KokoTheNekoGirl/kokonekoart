@@ -17,3 +17,4 @@ export { default as SocialLinks } from './SocialLinks.astro';
 export { default as Stars } from './StarContainer.astro';
 export { default as TermsPage } from './TermsPage.astro';
 export { default as TosSection } from './TosSection.astro';
+export { default as Traits } from './Traits.astro';

@@ -1,3 +1,5 @@
+@use "../base/vars" as *;
+
 .btn {
     text-decoration: none;
     padding: 0.75em 1.2em;
@@ -466,3 +468,266 @@
 }
 
 .checkbox-wrapper:has(input:focus-visible) .includes { visibility: visible; opacity: 1; }
+
+@mixin traits-static-wide {
+	.traits-list {
+        display: flex;
+        height: auto;
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		width: auto;
+		gap: 1em 2em;
+        max-width: 800px;
+	}
+	.trait {
+        grid-area: auto;
+		justify-self: auto;
+		width: auto;
+		height: auto;
+		transition: none !important;
+	}
+    .trait-string {
+        left: var(--ball);
+    }
+    .trait-string::before {
+        transition: none !important;
+        width: var(--dist);
+    }
+	.trait-btn {
+		display: flex;
+		align-items: center;
+		width: auto;
+		height: auto;
+		border-radius: 0;
+	}
+	.trait-ball {
+		position: relative;
+		inset: auto;
+		flex: none;
+        transform: none !important;
+		rotate: none !important;
+        opacity: 1 !important;
+	}
+	.trait-text {
+		position: static;
+		width: auto;
+		min-height: 0;
+		padding: 0 0 0 calc(var(--gap) / 2);
+		clip-path: none !important;
+		transition: none !important;
+	}
+}
+
+@mixin traits-static-narrow {
+	.trait,
+	.trait-ball,
+	.trait-text,
+	.trait-string::before {
+		transition: none !important;
+	}
+	.trait:not(.open) {
+		pointer-events: none;
+	}
+    .trait.open {
+        --turn: 0deg;
+    }
+	.trait.open .trait-ball {
+		transform: translate(calc(var(--dist) * -1), 0) !important;
+	}
+}
+
+.traits {
+	--ball: 3.5rem;
+	--row-gap: 1.5rem;
+	--roll: 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+	--gap: 0.7em;
+	--dist: 11rem;
+	margin: 0 auto 0.5em;
+    width: fit-content;
+
+	&-list {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: var(--gap);
+		width: min(100%, 19rem);
+		height: calc(var(--ball) + 0.6rem);
+		margin: 0 auto;
+		padding: 0;
+		list-style: none;
+
+		> li::before {
+			content: none;
+		}
+	}
+
+	.trait {
+        --shift: 0px;
+        --turn: 0deg;
+        position: relative;
+        flex: none;
+        grid-area: 1 / 1;
+        justify-self: center;
+        width: var(--ball);
+        height: var(--ball);
+        transition: width var(--roll);
+	}
+
+	.trait-btn {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+
+		&:focus-visible {
+			outline: 3px solid rgb(var(--secondary));
+			outline-offset: 4px;
+		}
+	}
+
+	.trait-ball {
+		position: absolute;
+		top: 0;
+		right: 0;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: var(--ball);
+		height: var(--ball);
+		color: rgb(var(--white));
+		font-size: 1.5rem;
+        transition: transform var(--roll);
+        transform: translate(var(--shift), 0) rotate(var(--turn));
+        will-change: transform;
+
+		&::before {
+			content: '';
+			position: absolute;
+			inset: 0;
+            background: url('#{$base-uri}masks/ball-bg.svg') center / 100% 100% no-repeat;
+		}
+
+		i {
+			position: relative;
+		}
+	}
+
+    .trait-string {
+        position: absolute;
+        right: 0;
+        bottom: 0.15rem;
+        width: 0;
+        height: 0.5rem;
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -1em;
+            width: 1em;
+            height: 100%;
+            background: url('#{$base-uri}masks/string.svg') center right / cover no-repeat;
+            transform: translate(var(--shift), 0);
+            transform-origin: left;
+            will-change: transform;
+            transition: transform var(--roll), 0.3s width ease;
+        }
+    }
+
+	.trait-text {
+		position: absolute;
+		top: 0;
+		right: 0;
+		display: flex;
+		align-items:flex-end;
+		box-sizing: border-box;
+		width: calc(var(--dist) + var(--ball));
+		min-height: var(--ball);
+		padding: 0 0 0.35em calc(var(--ball) + var(--gap) - 0.5em);
+		font-family: var(--font-face-heading);
+		font-size: var(--font-size-md);
+        font-weight: 600;
+		line-height: 1.1;
+		white-space: nowrap;
+		color: rgb(var(--black));
+		clip-path: inset(0 0 0 100%);
+		transition: clip-path var(--roll);
+	}
+
+	.trait.open {
+        --shift: calc(var(--dist) * -1);
+        --turn: var(--spin, -720deg);
+        width: calc(var(--ball) + var(--dist));
+        .trait-text {
+            clip-path: inset(0 0 0 calc(var(--ball) / 2));
+        }
+        .trait-string::before {
+            width: var(--dist);
+        }
+    }
+
+    @media (max-width: 759px) {
+        width: 100%;
+        overflow-x: clip;
+
+        .traits-list {
+            display: grid;
+            justify-items: center;
+        }
+        .trait {
+            width: calc(var(--ball) + var(--dist));
+            transition: none;
+            --shift: var(--off-r, 100vw);
+            --turn: var(--off-r-spin, 720deg);
+        }
+        .trait[data-step='enter'],
+        .trait[data-step='in'] {
+            --shift: 0px;
+            --turn: 0deg;
+        }
+        .trait.open {
+            --shift: calc(var(--dist) * -1);
+            --turn: var(--spin, -720deg);
+        }
+        .trait[data-step='leave'] {
+            --shift: calc(var(--off-l, 100vw) * -1);
+            --turn: var(--off-l-spin, -720deg);
+        }
+        .trait[data-step='idle'] .trait-ball,
+        .trait[data-step='idle'] .trait-string::before {
+            transition: none;
+        }
+        .trait-text {
+            overflow-x: clip;
+        }
+        .trait:not(.open,[data-step='enter']) .trait-string::before {
+            width: 0;
+        }
+    }
+
+	@media (prefers-reduced-motion: reduce) and (min-width: 760px) {
+		@include traits-static-wide;
+	}
+	@media (prefers-reduced-motion: reduce) and (max-width: 759px) {
+		@include traits-static-narrow;
+	}
+}
+
+html.reduce-motion .traits {
+	@media (min-width: 760px) {
+		@include traits-static-wide;
+	}
+	@media (max-width: 759px) {
+		@include traits-static-narrow;
+	}
+}

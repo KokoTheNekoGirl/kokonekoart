@@ -103,6 +103,9 @@ h4, .h4, h4 *, .h4 *  {
   font-weight: 400;
   letter-spacing: 2%;
   text-wrap: balance;
+  strong {
+    font-weight: 600;
+  }
 }
 
 h5, .h5 , h5 *, .h5 *  {

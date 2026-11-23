@@ -1,0 +1,210 @@
+---
+import { TRAITS } from '@data/traits';
+---
+
+<h2 class="h4 center animate__fadeInUp"><strong>How I Show Up</strong></h2>
+<div class="traits animate__animated animate__fadeInUp" role="group" aria-label="What I bring to a project">
+	<ul class="traits-list">
+		{
+			TRAITS.map((t) => (
+				<li class="trait">
+					<button type="button" class="trait-btn">
+						<span class="trait-ball" aria-hidden="true">
+							<i class={`fa-solid fa-${t.icon}`} />
+						</span>
+						<span class="trait-text"><span class="trait-label">{t.label}</span></span>
+						<span class="trait-string" aria-hidden="true"></span>
+					</button>
+				</li>
+			))
+		}
+	</ul>
+</div>
+
+<script>
+	const START = 600;
+	const HOLD = 2000; 
+	const STATIC_HOLD = 5000; 
+
+	const root = document.querySelector<HTMLElement>('.traits');
+	const list = root?.querySelector<HTMLElement>('.traits-list');
+	const items = [...document.querySelectorAll<HTMLElement>('.traits .trait')];
+
+	if (root && list && items.length) {
+		const wide = matchMedia('(min-width: 760px)');
+		const motionOff = matchMedia('(prefers-reduced-motion: reduce)');
+		const html = document.documentElement;
+		const reduced = () => motionOff.matches || html.classList.contains('reduce-motion');
+		const rollMs = () => {
+			const v = getComputedStyle(root).getPropertyValue('--roll').trim();
+			return (parseFloat(v) || 0.75) * (v.split(' ')[0].endsWith('ms') ? 1 : 1000);
+		};
+		const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+		const spinFor = (px: number, size: number) => (px / (size / 2)) * (180 / Math.PI);
+		const measure = () => {
+			const box = root.getBoundingClientRect();
+			items.forEach((t) => {
+				const ball = t.querySelector<HTMLElement>('.trait-ball');
+				const label = t.querySelector<HTMLElement>('.trait-label');
+				if (!ball || !label) return;
+				const size = ball.offsetWidth;
+				const gap = parseFloat(getComputedStyle(label).fontSize) * 0.7;
+				const distance = label.offsetWidth + gap + size * 0.25;
+				if (size > 0 && label.offsetWidth > 0) {
+					t.style.setProperty('--dist', `${distance}px`);
+					t.style.setProperty('--spin', `${-spinFor(distance, size)}deg`);
+					const restRight = t.getBoundingClientRect().right;
+					const offR = Math.max(0, box.right - (restRight - size)) + 8;
+					const offL = Math.max(0, restRight - box.left) + 8;
+					t.style.setProperty('--off-r', `${offR}px`);
+					t.style.setProperty('--off-r-spin', `${spinFor(offR, size)}deg`);
+					t.style.setProperty('--off-l', `${offL}px`);
+					t.style.setProperty('--off-l-spin', `${-spinFor(offL, size)}deg`);
+				}
+			});
+		};
+		measure();
+		document.fonts.ready.then(measure);
+		const sizes = new ResizeObserver(measure);
+		sizes.observe(root);
+		items.forEach((t) => sizes.observe(t.querySelector('.trait-label')!));
+
+		const holds = new Set<string>();
+		let waiters: Array<() => void> = [];
+		let resumeTimer = 0;
+		const flush = () => {
+			waiters.forEach((w) => w());
+			waiters = [];
+		};
+		const hold = (why: string) => {
+			clearTimeout(resumeTimer);
+			holds.add(why);
+		};
+		const release = (why: string, delay = 800) => {
+			holds.delete(why);
+			if (holds.size) return;
+			clearTimeout(resumeTimer);
+			resumeTimer = window.setTimeout(() => !holds.size && flush(), delay);
+		};
+		const gate = async () => {
+			while (holds.size) await new Promise<void>((r) => waiters.push(r));
+		};
+
+		hold('offscreen');
+		new IntersectionObserver(([e]) => (e.isIntersecting ? release('offscreen', 0) : hold('offscreen')), {
+			threshold: 0.4,
+		}).observe(root);
+		document.addEventListener('visibilitychange', () =>
+			document.hidden ? hold('hidden') : release('hidden'),
+		);
+		list.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && hold('hover'));
+		list.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && release('hover'));
+
+		const closeAll = (except?: HTMLElement) =>
+			items.forEach((t) => t !== except && t.classList.remove('open'));
+		const reset = () =>
+			items.forEach((t) => {
+				t.classList.remove('open');
+				t.dataset.step = 'idle';
+			});
+		let run = 0;
+		const go = async (id: number) => {
+			await gate();
+			return id === run;
+		};
+
+		const playWide = async (id: number) => {
+			if (!(await go(id))) return;
+			await sleep(START);
+			while (id === run) {
+				for (const t of items) {
+					if (!(await go(id))) return;
+					t.classList.add('open');
+					await sleep(rollMs() + HOLD);
+					if (!(await go(id))) return;
+					t.classList.remove('open');
+					await sleep(rollMs() + 300);
+				}
+			}
+		};
+
+		const playNarrow = async (id: number) => {
+			if (!(await go(id))) return;
+			await sleep(START);
+			while (id === run) {
+				for (const t of items) {
+					const roll = rollMs();
+					if (!(await go(id))) return;
+					reset();
+					t.dataset.step = 'idle'; 
+					await sleep(60);
+					t.dataset.step = 'enter';
+					await sleep(roll + 150);
+					if (!(await go(id))) return;
+					t.classList.add('open'); 
+					await sleep(roll + HOLD);
+					if (!(await go(id))) return;
+					t.classList.remove('open');
+					await sleep(roll + 150);
+					if (!(await go(id))) return;
+					t.dataset.step = 'leave'; 
+					await sleep(roll + 300);
+				}
+			}
+		};
+
+		const playStatic = async (id: number) => {
+			while (id === run) {
+				for (const t of items) {
+					if (!(await go(id))) return;
+					reset();
+					t.classList.add('open');
+					await sleep(STATIC_HOLD);
+				}
+			}
+		};
+
+		const start = () => {
+			run++;
+			flush();
+			reset();
+			if (reduced()) {
+				if (!wide.matches) playStatic(run);
+				return;
+			}
+			(wide.matches ? playWide : playNarrow)(run);
+		};
+
+		list.addEventListener('focusin', (e) => {
+			const t = (e.target as Element).closest<HTMLElement>('.trait');
+			if (!t || (reduced() && wide.matches)) return;
+			hold('focus');
+			run++;
+			flush();
+			reset();
+			if (!wide.matches) t.dataset.step = 'in';
+			t.classList.add('open');
+		});
+		list.addEventListener('focusout', (e) => {
+			if (list.contains(e.relatedTarget as Node | null)) return;
+			holds.delete('focus');
+			start();
+		});
+		document.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape' && holds.has('focus')) (document.activeElement as HTMLElement)?.blur();
+		});
+
+		wide.addEventListener('change', start);
+		motionOff.addEventListener('change', start);
+		let wasReduced = reduced();
+		new MutationObserver(() => {
+			if (reduced() !== wasReduced) {
+				wasReduced = reduced();
+				start();
+			}
+		}).observe(html, { attributes: true, attributeFilter: ['class'] });
+
+		start();
+	}
+</script>
