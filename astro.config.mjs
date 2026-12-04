@@ -3,6 +3,7 @@ import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, envField, fontProviders } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
+import { remarkLastModified } from './src/utils/remark-last-modified.mjs';
 
 export default defineConfig({
     adapter: cloudflare({ imageService: 'compile' }),
@@ -10,6 +11,7 @@ export default defineConfig({
     trailingSlash: 'never',
     integrations: [mdx(), sitemap()
     ],
+    markdown: { remarkPlugins: [remarkLastModified] },
     fonts: [
         {
             provider: fontProviders.local(),
